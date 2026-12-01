@@ -33,6 +33,9 @@ function Store() {
   const [quantities, setQuantities] = useState({});
   const [orderQuantities, setOrderQuantities] = useState({});
   const [notice, setNotice] = useState('');
+  const [previewProduct, setPreviewProduct] = useState(null);
+  const [zoom, setZoom] = useState(100);
+  const preview = useRef(null);
   const cart = useRef(null);
   const nutrition = useRef(null);
   const yamDetails = useRef(null);
@@ -45,6 +48,12 @@ function Store() {
     `Items subtotal: ${formatMoney(subtotal)}`,
     'Please confirm availability and delivery costs.',
   ].join('\n');
+
+  function openPreview(product) {
+    setPreviewProduct(product);
+    setZoom(100);
+    preview.current.showModal();
+  }
 
   function changeOrderQuantity(product, delta) {
     setOrderQuantities(previous => ({
@@ -86,7 +95,9 @@ function Store() {
               const quantity = orderQuantities[product.id] ?? 1;
               return (
                 <article key={product.id}>
-                  <img src={`/${product.image}`} alt={`Prudent Essentials ${product.name}, ${product.pack}`} loading="lazy" />
+                  <button type="button" aria-label={`Preview ${product.name} (${product.pack})`} aria-haspopup="dialog" onClick={() => openPreview(product)} style={{ display: 'block', width: '100%', padding: 0, border: 0, borderRadius: 0, background: 'none', cursor: 'zoom-in' }}>
+                    <img src={`/${product.image}`} alt={`Prudent Essentials ${product.name}, ${product.pack}`} loading="lazy" />
+                  </button>
                   <div className="details">
                     <h3>{product.name}</h3>
                     <p className="pack">{product.pack}</p>
@@ -123,6 +134,23 @@ function Store() {
         <a href={`tel:+${businessPhone}`}>Call us</a>
       </footer>
       <p className="sr-only" role="status">{notice}</p>
+      <dialog ref={preview} aria-labelledby="photo-heading">
+        <form method="dialog" className="close"><button className="secondary" aria-label="Close photo preview">×</button></form>
+        <h2 id="photo-heading">Product photo</h2>
+        {previewProduct && (
+          <>
+            <p>{previewProduct.name} ({previewProduct.pack})</p>
+            <div className="quantity" role="group" aria-label="Photo zoom">
+              <button type="button" className="secondary" disabled={zoom === 100} onClick={() => setZoom(value => Math.max(100, value - 25))}>Zoom out</button>
+              <output aria-label="Zoom level">{zoom}%</output>
+              <button type="button" className="secondary" disabled={zoom === 300} onClick={() => setZoom(value => Math.min(300, value + 25))}>Zoom in</button>
+            </div>
+            <div key={previewProduct.id + zoom} tabIndex={0} role="region" aria-label="Scrollable product photo" style={{ overflow: 'auto', marginTop: '1rem', width: 'min(100%, 43dvh)', marginInline: 'auto', maxHeight: '58dvh' }}>
+              <img src={`/${previewProduct.image}`} alt={`Prudent Essentials ${previewProduct.name}, ${previewProduct.pack}`} style={{ display: 'block', width: `${zoom}%`, height: 'auto' }} />
+            </div>
+          </>
+        )}
+      </dialog>
       <dialog ref={nutrition} aria-labelledby="nutrition-heading">
         <form method="dialog" className="close"><button className="secondary" aria-label="Close nutrition">×</button></form>
         <h2 id="nutrition-heading">Oat flour nutrition</h2>

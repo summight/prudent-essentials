@@ -20,17 +20,18 @@ function whatsAppOrder(message) {
   return `https://wa.me/${businessPhone}?text=${encodeURIComponent(message)}`;
 }
 
-function productOrder(product) {
+function productOrder(product, quantity) {
   return [
     'Hello Prudent Essentials, I would like to order:',
-    `1 × ${product.name} (${product.pack})`,
-    `Item price: ${formatMoney(product.price)}`,
+    `${quantity} × ${product.name} (${product.pack})`,
+    `Items total: ${formatMoney(quantity * product.price)}`,
     'Please confirm availability and delivery costs.',
   ].join('\n');
 }
 
 function Store() {
   const [quantities, setQuantities] = useState({});
+  const [orderQuantities, setOrderQuantities] = useState({});
   const [notice, setNotice] = useState('');
   const cart = useRef(null);
   const nutrition = useRef(null);
@@ -44,6 +45,13 @@ function Store() {
     `Items subtotal: ${formatMoney(subtotal)}`,
     'Please confirm availability and delivery costs.',
   ].join('\n');
+
+  function changeOrderQuantity(product, delta) {
+    setOrderQuantities(previous => ({
+      ...previous,
+      [product.id]: Math.max(1, (previous[product.id] ?? 1) + delta),
+    }));
+  }
 
   function changeQuantity(product, delta) {
     setQuantities(previous => ({
@@ -74,27 +82,38 @@ function Store() {
         <section id="shop">
           <h2>Shop flours</h2>
           <div className="products">
-            {products.map(product => (
-              <article key={product.id}>
-                <img src={`/${product.image}`} alt={`Prudent Essentials ${product.name}, ${product.pack}`} loading="lazy" />
-                <div className="details">
-                  <h3>{product.name}</h3>
-                  <p className="pack">{product.pack}</p>
-                  <p>{product.description}</p>
-                  <strong>{formatMoney(product.price)}</strong>
-                  {directWhatsAppOrders ? (
-                    <a className="button" href={whatsAppOrder(productOrder(product))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
-                  ) : (
-                    <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
-                  )}
-                  {product.id === 'oat' ? (
-                    <button className="secondary" onClick={() => nutrition.current.showModal()}>Oat flour nutrition</button>
-                  ) : (
-                    <button className="secondary" onClick={() => yamDetails.current.showModal()}>Yam flour details</button>
-                  )}
-                </div>
-              </article>
-            ))}
+            {products.map(product => {
+              const quantity = orderQuantities[product.id] ?? 1;
+              return (
+                <article key={product.id}>
+                  <img src={`/${product.image}`} alt={`Prudent Essentials ${product.name}, ${product.pack}`} loading="lazy" />
+                  <div className="details">
+                    <h3>{product.name}</h3>
+                    <p className="pack">{product.pack}</p>
+                    <p>{product.description}</p>
+                    <strong>{formatMoney(product.price)}</strong>
+                    {directWhatsAppOrders ? (
+                      <>
+                        <div className="quantity" role="group" aria-label={`Quantity for ${product.name} (${product.pack})`}>
+                          <button className="secondary" disabled={quantity === 1} aria-label="Decrease quantity" onClick={() => changeOrderQuantity(product, -1)}>−</button>
+                          <output aria-label="Quantity">{quantity}</output>
+                          <button className="secondary" aria-label="Increase quantity" onClick={() => changeOrderQuantity(product, 1)}>+</button>
+                        </div>
+                        <strong aria-live="polite">Total {formatMoney(quantity * product.price)}</strong>
+                        <a className="button" href={whatsAppOrder(productOrder(product, quantity))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+                      </>
+                    ) : (
+                      <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
+                    )}
+                    {product.id === 'oat' ? (
+                      <button className="secondary" onClick={() => nutrition.current.showModal()}>Oat flour nutrition</button>
+                    ) : (
+                      <button className="secondary" onClick={() => yamDetails.current.showModal()}>Yam flour details</button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       </main>

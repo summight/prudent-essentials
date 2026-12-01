@@ -13,11 +13,28 @@ const formatMoney = amount => money.format(amount);
 const businessPhone = '2348119772090';
 const businessEmail = 'myallessentials@gmail.com';
 
+// Temporary launch mode. Set to false to restore the storefront cart.
+const directWhatsAppOrders = true;
+
+function whatsAppOrder(message) {
+  return `https://wa.me/${businessPhone}?text=${encodeURIComponent(message)}`;
+}
+
+function productOrder(product) {
+  return [
+    'Hello Prudent Essentials, I would like to order:',
+    `1 × ${product.name} (${product.pack})`,
+    `Item price: ${formatMoney(product.price)}`,
+    'Please confirm availability and delivery costs.',
+  ].join('\n');
+}
+
 function Store() {
   const [quantities, setQuantities] = useState({});
   const [notice, setNotice] = useState('');
   const cart = useRef(null);
   const nutrition = useRef(null);
+  const yamDetails = useRef(null);
   const items = products.filter(product => quantities[product.id] > 0);
   const count = items.reduce((sum, product) => sum + quantities[product.id], 0);
   const subtotal = items.reduce((sum, product) => sum + product.price * quantities[product.id], 0);
@@ -42,7 +59,7 @@ function Store() {
         <a className="brand" href="#">Prudent Essentials</a>
         <nav aria-label="Main navigation">
           <a href="#shop">Shop</a>
-          <button className="secondary" onClick={() => cart.current.showModal()}>Cart ({count})</button>
+          {!directWhatsAppOrders && <button className="secondary" onClick={() => cart.current.showModal()}>Cart ({count})</button>}
         </nav>
       </header>
       <main>
@@ -65,8 +82,16 @@ function Store() {
                   <p className="pack">{product.pack}</p>
                   <p>{product.description}</p>
                   <strong>{formatMoney(product.price)}</strong>
-                  <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
-                  {product.id === 'oat' && <button className="secondary" onClick={() => nutrition.current.showModal()}>Oat flour nutrition</button>}
+                  {directWhatsAppOrders ? (
+                    <a className="button" href={whatsAppOrder(productOrder(product))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+                  ) : (
+                    <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
+                  )}
+                  {product.id === 'oat' ? (
+                    <button className="secondary" onClick={() => nutrition.current.showModal()}>Oat flour nutrition</button>
+                  ) : (
+                    <button className="secondary" onClick={() => yamDetails.current.showModal()}>Yam flour details</button>
+                  )}
                 </div>
               </article>
             ))}
@@ -83,6 +108,11 @@ function Store() {
         <form method="dialog" className="close"><button className="secondary" aria-label="Close nutrition">×</button></form>
         <h2 id="nutrition-heading">Oat flour nutrition</h2>
         <p>Whole oats provide complex carbohydrates, plant protein and soluble fibre, including beta-glucan. They also provide B vitamins and minerals such as magnesium, phosphorus, iron, zinc and manganese.</p>
+      </dialog>
+      <dialog ref={yamDetails} aria-labelledby="yam-details-heading">
+        <form method="dialog" className="close"><button className="secondary" aria-label="Close yam flour details">×</button></form>
+        <h2 id="yam-details-heading">Yam flour details</h2>
+        <p>Made from pure yam, dried and ground into flour. No preservatives are added.</p>
       </dialog>
       <dialog ref={cart} aria-labelledby="cart-heading">
         <form method="dialog" className="close"><button className="secondary" aria-label="Close cart">×</button></form>
@@ -104,7 +134,7 @@ function Store() {
             <p><strong>Items subtotal {formatMoney(subtotal)}</strong></p>
             <p>Send your order request for stock and delivery confirmation.</p>
             <div className="actions">
-              <a className="button" href={`https://wa.me/${businessPhone}?text=${encodeURIComponent(order)}`} target="_blank" rel="noopener noreferrer">Order via WhatsApp</a>
+              <a className="button" href={whatsAppOrder(order)} target="_blank" rel="noopener noreferrer">Order via WhatsApp</a>
               <a className="button secondary" href={`mailto:${businessEmail}?subject=Prudent%20Essentials%20order&body=${encodeURIComponent(order)}`}>Order by email</a>
             </div>
           </>

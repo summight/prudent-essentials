@@ -1,5 +1,7 @@
 # Prudent Essentials
 
-React and Vite storefront for Prudent Essentials. Run `npm ci` and `npm run dev` locally, or `npm run build` to generate the storefront in `dist`.
+Run `npm ci` and `npm run dev` locally. Run `npm run build` for a production build.
 
-The cart prepares order requests for WhatsApp or email. Online checkout and inventory require the Laravel backend.
+For Vercel, import the GitHub repository, select Vite, and use `dist` as the output directory. A commercial Vercel plan is required for the sales site.
+
+The cart prepares order requests for WhatsApp or email. Direct checkout, Paystack, and inventory require a production backend integration.

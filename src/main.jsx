@@ -1,0 +1,117 @@
+import { useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+const products = [
+  { id: 'oat', name: 'Oat Flour', pack: '1 kg', price: 4800, image: 'IMG_7364.jpeg', description: 'Finely milled whole oats for porridge, pancakes and baking.' },
+  { id: 'yam-classic', name: 'Yam Flour', pack: '2 kg · Classic Pack', price: 12200, image: 'IMG_7363.jpeg', description: 'Finely milled yam flour for preparing àmàlà.' },
+  { id: 'yam-family', name: 'Yam Flour', pack: '2 kg · Family Value Pack', price: 12200, image: 'IMG_7362.jpeg', description: 'Yam flour in the Family Value packaging.' },
+];
+
+const money = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
+const formatMoney = amount => money.format(amount);
+const businessPhone = '2348119772090';
+const businessEmail = 'myallessentials@gmail.com';
+
+function Store() {
+  const [quantities, setQuantities] = useState({});
+  const [notice, setNotice] = useState('');
+  const cart = useRef(null);
+  const nutrition = useRef(null);
+  const items = products.filter(product => quantities[product.id] > 0);
+  const count = items.reduce((sum, product) => sum + quantities[product.id], 0);
+  const subtotal = items.reduce((sum, product) => sum + product.price * quantities[product.id], 0);
+  const order = [
+    'Hello Prudent Essentials, I would like to request this order:',
+    ...items.map(product => `${quantities[product.id]} × ${product.name} (${product.pack})`),
+    `Items subtotal: ${formatMoney(subtotal)}`,
+    'Please confirm availability and delivery costs.',
+  ].join('\n');
+
+  function changeQuantity(product, delta) {
+    setQuantities(previous => ({
+      ...previous,
+      [product.id]: Math.max(0, (previous[product.id] ?? 0) + delta),
+    }));
+    setNotice(`${product.name} (${product.pack}) ${delta > 0 ? 'added to' : 'removed from'} your cart.`);
+  }
+
+  return (
+    <>
+      <header>
+        <a className="brand" href="#">Prudent Essentials</a>
+        <nav aria-label="Main navigation">
+          <a href="#shop">Shop</a>
+          <button className="secondary" onClick={() => cart.current.showModal()}>Cart ({count})</button>
+        </nav>
+      </header>
+      <main>
+        <section className="hero">
+          <div>
+            <h1>Nigerian pantry flours for everyday cooking</h1>
+            <p>Whole oat flour and finely milled yam flour for your everyday recipes.</p>
+            <a className="button" href="#shop">Shop the range</a>
+          </div>
+          <img src="/IMG_7361.jpeg" alt="Prudent Essentials oat flour pouch beside a bowl of rolled oats" fetchPriority="high" />
+        </section>
+        <section id="shop">
+          <h2>Shop flours</h2>
+          <div className="products">
+            {products.map(product => (
+              <article key={product.id}>
+                <img src={`/${product.image}`} alt={`Prudent Essentials ${product.name}, ${product.pack}`} loading="lazy" />
+                <div className="details">
+                  <h3>{product.name}</h3>
+                  <p className="pack">{product.pack}</p>
+                  <p>{product.description}</p>
+                  <strong>{formatMoney(product.price)}</strong>
+                  <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
+                  {product.id === 'oat' && <button className="secondary" onClick={() => nutrition.current.showModal()}>Oat flour nutrition</button>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+      <footer>
+        <strong>Prudent Essentials</strong>
+        <a href={`mailto:${businessEmail}`}>Email us</a>
+        <a href={`tel:+${businessPhone}`}>Call us</a>
+      </footer>
+      <p className="sr-only" role="status">{notice}</p>
+      <dialog ref={nutrition} aria-labelledby="nutrition-heading">
+        <form method="dialog" className="close"><button className="secondary" aria-label="Close nutrition">×</button></form>
+        <h2 id="nutrition-heading">Oat flour nutrition</h2>
+        <p>Whole oats provide complex carbohydrates, plant protein and soluble fibre, including beta-glucan. They also provide B vitamins and minerals such as magnesium, phosphorus, iron, zinc and manganese.</p>
+      </dialog>
+      <dialog ref={cart} aria-labelledby="cart-heading">
+        <form method="dialog" className="close"><button className="secondary" aria-label="Close cart">×</button></form>
+        <h2 id="cart-heading">Your cart</h2>
+        {items.length === 0 ? <p>Your cart is empty.</p> : (
+          <>
+            <ul className="cart-items">
+              {items.map(product => (
+                <li key={product.id}>
+                  <div><strong>{product.name}</strong><br />{product.pack}</div>
+                  <div className="quantity">
+                    <button aria-label={`Remove one ${product.name} ${product.pack}`} onClick={() => changeQuantity(product, -1)}>−</button>
+                    <span>{quantities[product.id]}</span>
+                    <button aria-label={`Add one ${product.name} ${product.pack}`} onClick={() => changeQuantity(product, 1)}>+</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p><strong>Items subtotal {formatMoney(subtotal)}</strong></p>
+            <p>Send your order request for stock and delivery confirmation.</p>
+            <div className="actions">
+              <a className="button" href={`https://wa.me/${businessPhone}?text=${encodeURIComponent(order)}`} target="_blank" rel="noopener noreferrer">Order via WhatsApp</a>
+              <a className="button secondary" href={`mailto:${businessEmail}?subject=Prudent%20Essentials%20order&body=${encodeURIComponent(order)}`}>Order by email</a>
+            </div>
+          </>
+        )}
+      </dialog>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<Store />);

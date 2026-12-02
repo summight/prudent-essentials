@@ -1,15 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const products = [
-  { id: 'oat', name: 'Oat Flour', pack: '1 kg', price: 4800, image: 'IMG_7364.jpeg', description: 'Finely milled whole oats for porridge, pancakes and baking.' },
-  { id: 'yam-classic', name: 'Yam Flour', pack: '2 kg · Classic Pack', price: 12200, image: 'IMG_7363.jpeg', description: 'Finely milled yam flour for preparing àmàlà.' },
-  { id: 'yam-family', name: 'Yam Flour', pack: '2 kg · Family Value Pack', price: 12200, image: 'IMG_7362.jpeg', description: 'Yam flour in the Family Value packaging.' },
-];
+import { products, formatMoney } from './catalog.js';
+import { Dashboard } from './dashboard.jsx';
 
-const money = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 });
-const formatMoney = amount => money.format(amount);
 const businessPhone = '2348119772090';
 const businessEmail = 'myallessentials@gmail.com';
 
@@ -20,16 +15,57 @@ function whatsAppOrder(message) {
   return `https://wa.me/${businessPhone}?text=${encodeURIComponent(message)}`;
 }
 
-function productOrder(product, quantity) {
+function productOrder(product, quantity, reference) {
   return [
     'Hello Prudent Essentials, I would like to order:',
     `${quantity} × ${product.name} (${product.pack})`,
     `Items total: ${formatMoney(quantity * product.price)}`,
     'Please confirm availability and delivery costs.',
+    `Reference: ${reference}`,
   ].join('\n');
 }
 
+function recordActivity(event) {
+  fetch('/api/activity', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+function OrderLink({ lines, message, email = false, children }) {
+  const [reference, setReference] = useState(() => crypto.randomUUID());
+  const orderMessage = message(reference);
+  const href = email
+    ? `mailto:${businessEmail}?subject=Prudent%20Essentials%20order&body=${encodeURIComponent(orderMessage)}`
+    : whatsAppOrder(orderMessage);
+
+  return (
+    <a className={email ? 'button secondary' : 'button'} href={href}
+      target={email ? undefined : '_blank'} rel="noopener noreferrer"
+      onClick={() => {
+        recordActivity({ type: 'order', id: reference, lines, channel: email ? 'Email' : 'WhatsApp' });
+        setTimeout(() => setReference(crypto.randomUUID()), 0);
+      }}>
+      {children}
+    </a>
+  );
+}
+
 function Store() {
+  useEffect(() => {
+    const day = new Date().toISOString().slice(0, 10);
+    let id = crypto.randomUUID();
+    try {
+      id = sessionStorage.getItem('prudent-visit-' + day) || id;
+      sessionStorage.setItem('prudent-visit-' + day, id);
+    } catch {
+      // The visit can still be counted when browser storage is unavailable.
+    }
+    recordActivity({ type: 'visit', id });
+  }, []);
+
   const [quantities, setQuantities] = useState({});
   const [orderQuantities, setOrderQuantities] = useState({});
   const [notice, setNotice] = useState('');
@@ -42,6 +78,7 @@ function Store() {
   const items = products.filter(product => quantities[product.id] > 0);
   const count = items.reduce((sum, product) => sum + quantities[product.id], 0);
   const subtotal = items.reduce((sum, product) => sum + product.price * quantities[product.id], 0);
+  const cartLines = items.map(product => ({ productId: product.id, quantity: quantities[product.id] }));
   const order = [
     'Hello Prudent Essentials, I would like to request this order:',
     ...items.map(product => `${quantities[product.id]} × ${product.name} (${product.pack})`),
@@ -111,7 +148,10 @@ function Store() {
                           <button className="secondary" aria-label="Increase quantity" onClick={() => changeOrderQuantity(product, 1)}>+</button>
                         </div>
                         <strong aria-live="polite">Total {formatMoney(quantity * product.price)}</strong>
-                        <a className="button" href={whatsAppOrder(productOrder(product, quantity))} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
+                        <OrderLink lines={[{ productId: product.id, quantity }]}
+                          message={reference => productOrder(product, quantity, reference)}>
+                          Order on WhatsApp
+                        </OrderLink>
                       </>
                     ) : (
                       <button onClick={() => changeQuantity(product, 1)}>Add to cart</button>
@@ -132,6 +172,7 @@ function Store() {
         <strong>Prudent Essentials</strong>
         <a href={`mailto:${businessEmail}`}>Email us</a>
         <a href={`tel:+${businessPhone}`}>Call us</a>
+        <small>We count anonymous store visits and log order enquiries with their items and quantities.</small>
       </footer>
       <p className="sr-only" role="status">{notice}</p>
       <dialog ref={preview} aria-labelledby="photo-heading">
@@ -181,8 +222,8 @@ function Store() {
             <p><strong>Items subtotal {formatMoney(subtotal)}</strong></p>
             <p>Send your order request for stock and delivery confirmation.</p>
             <div className="actions">
-              <a className="button" href={whatsAppOrder(order)} target="_blank" rel="noopener noreferrer">Order via WhatsApp</a>
-              <a className="button secondary" href={`mailto:${businessEmail}?subject=Prudent%20Essentials%20order&body=${encodeURIComponent(order)}`}>Order by email</a>
+              <OrderLink lines={cartLines} message={reference => `${order}\nReference: ${reference}`}>Order via WhatsApp</OrderLink>
+              <OrderLink email lines={cartLines} message={reference => `${order}\nReference: ${reference}`}>Order by email</OrderLink>
             </div>
           </>
         )}
@@ -191,4 +232,4 @@ function Store() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<Store />);
+createRoot(document.getElementById('root')).render(/^\/admin\/?$/.test(location.pathname) ? <Dashboard /> : <Store />);

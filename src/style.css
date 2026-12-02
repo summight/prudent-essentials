@@ -29,3 +29,16 @@ dialog::backdrop { background: #183226a8; }
 .cart-items li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid #e6e5d8; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 700px) { .hero, .products { grid-template-columns: 1fr; } }
+
+.dashboard { max-width: 70rem; margin: auto; padding: 2rem 1rem; }
+.dashboard form, .activity-totals { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.dashboard label { display: grid; gap: .35rem; }
+.dashboard input { font: inherit; padding: .55rem; max-width: 100%; }
+.activity-totals > div, .activity-order { padding: 1rem; border: 1px solid #a3a99d; border-radius: .75rem; }
+.activity-totals > div { flex: 1 1 10rem; }
+.activity-totals dd { margin: .25rem 0 0; font-size: 1.5rem; font-weight: 700; }
+.activity-order { margin-block: 1rem; }
+.activity-order code { overflow-wrap: anywhere; }
+.activity-table { overflow-x: auto; }
+.activity-table table { width: 100%; border-collapse: collapse; }
+.activity-table th, .activity-table td { padding: .5rem; text-align: start; border-bottom: 1px solid #a3a99d; }
